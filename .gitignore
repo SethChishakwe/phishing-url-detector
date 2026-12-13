@@ -1,0 +1,7 @@
+.env
+venv/
+__pycache__/
+*.py[cod]
+*.html
+audit_bundle.txt
+.DS_Store

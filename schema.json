@@ -1,0 +1,82 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "AnalyzerResult",
+  "type": "object",
+  "required": ["analyzer", "vector", "status", "score", "weight", "findings", "metadata"],
+  "properties": {
+    "analyzer": {
+      "type": "string",
+      "description": "Module name, e.g. 'whois_analyzer'"
+    },
+    "vector": {
+      "type": "string",
+      "enum": ["ssl", "domain_age", "typosquat", "ip_host", "keywords", "reputation"]
+    },
+    "status": {
+      "type": "string",
+      "enum": ["complete", "partial", "error", "skipped"],
+      "description": "partial = degraded data (e.g., WHOIS redacted); error = exception; skipped = no API key"
+    },
+    "score": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "Raw risk score from this vector's rubric"
+    },
+    "weight": {
+      "type": "number",
+      "description": "Configured weight (0.0–1.0); orchestrator uses this for weighted sum"
+    },
+    "weighted_contribution": {
+      "type": ["number", "null"],
+      "description": "score × weight; null if status is error/skipped"
+    },
+    "confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "How reliable this signal is; used to soften partial results"
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["code", "severity", "message"],
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "CERT_INVALID", "CERT_SHORT_LIVED",
+              "DOMAIN_VERY_NEW", "DOMAIN_NEW", "WHOIS_PRIVACY_RED_FLAG",
+              "TYPO_DISTANCE_1", "TYPO_DISTANCE_2", "HOMOGRAPH",
+              "RAW_IPV4_HOST", "RAW_IPV6_HOST", "PRIVATE_IP_HOST",
+              "KEYWORD_TIER1", "KEYWORD_TIER2",
+              "VT_MALICIOUS", "VT_SUSPICIOUS", "VT_CLEAN_BUT_NEW"
+            ]
+          },
+          "severity": { "type": "string", "enum": ["info", "low", "medium", "high", "critical"] },
+          "message": { "type": "string", "description": "Human-readable explanation" }
+        }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "description": "Raw supporting data for auditability",
+      "additionalProperties": true,
+      "examples": [
+        { "domain_age_days": 12, "creation_date": "2026-11-16", "registrar": "..." },
+        { "cert_issuer": "Let's Encrypt", "days_until_expiry": 21 },
+        { "levenshtein_distance": 1, "matched_brand": "paypal", "similarity": 0.96 },
+        { "malicious": 4, "suspicious": 2, "harmless": 68, "total_engines": 74 }
+      ]
+    },
+    "metadata": {
+      "type": "object",
+      "properties": {
+        "duration_ms": { "type": "integer" },
+        "cached": { "type": "boolean" },
+        "error": { "type": ["string", "null"] }
+      }
+    }
+  }
+}
